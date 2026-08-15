@@ -29,7 +29,15 @@ func InicializarBaseDatos(esProduccion bool) *sql.DB {
 	zonaHoraria := ObtenerEnv("DB_TIMEZONE", "America/Guayaquil")
 
 	connStr := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s&timezone=%s",
-		user, password, host, port, dbname, sslmode, url.QueryEscape(zonaHoraria))
+		user, url.QueryEscape(password), host, port, dbname, sslmode, url.QueryEscape(zonaHoraria))
+
+	// Certificado de la autoridad del proveedor gestionado. Con sslmode=require
+	// el tráfico va cifrado pero no se comprueba a quién pertenece el
+	// certificado; verify-full lo comprueba y necesita este archivo. Aiven lo
+	// entrega en su consola como "CA Certificate".
+	if certCA := ObtenerEnv("DB_SSLROOTCERT", ""); certCA != "" {
+		connStr += "&sslrootcert=" + url.QueryEscape(certCA)
+	}
 
 	db, err := sql.Open("postgres", connStr)
 	if err != nil {
